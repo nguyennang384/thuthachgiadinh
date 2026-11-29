@@ -1,8 +1,9 @@
 // Service worker: cache vỏ app để mở được khi mất mạng. Không cache gọi Gemini.
-const VERSION = "ttgd-v1.0.0";
+const VERSION = "ttgd-v2.0.0";
 const SHELL = [
   "./", "./index.html", "./css/app.css", "./manifest.webmanifest",
-  "./js/app.js", "./js/store.js", "./js/media.js", "./js/parser.js", "./js/prompts.js", "./js/env.js",
+  "./js/app.js", "./js/store.js", "./js/domain.js", "./js/ai.js", "./js/ui.js", "./js/quiz.js",
+  "./js/media.js", "./js/parser.js", "./js/prompts.js", "./js/env.js",
   "./icons/icon-192.png", "./icons/icon-512.png",
 ];
 self.addEventListener("install", e => {
