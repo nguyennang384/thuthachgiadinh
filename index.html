@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Thử Thách Gia Đình</title>
+<meta name="description" content="Ông bà ra đề, con cháu giải. Giữ lại giọng nói của cả nhà trong Sổ Kỷ Niệm.">
+<meta name="theme-color" content="#FAF6F0">
+<meta property="og:title" content="Thử Thách Gia Đình">
+<meta property="og:description" content="Ông bà ra đề, con cháu giải. Giữ lại giọng nói của cả nhà.">
+<meta property="og:image" content="icons/og.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="topbar" id="topbar">
+  <button class="who" id="btnWho" type="button" data-go="0" aria-label="Đổi người dùng">
+    <span id="whoEmoji" aria-hidden="true">👨‍👩‍👧‍👦</span>
+    <span id="whoText">Thử Thách Gia Đình</span>
+  </button>
+  <div class="rec-banner" id="recBanner" role="status" aria-live="assertive" hidden>
+    <span class="dot" aria-hidden="true"></span> Đang ghi âm…
+  </div>
+</header>
+
+<main class="pager" id="pager" aria-label="3 trang của ứng dụng">
+  <!-- TRANG 1: GIA ĐÌNH -->
+  <section class="page" id="page0" data-idx="0" aria-labelledby="h0">
+    <div class="wrap">
+      <h1 id="h0">👨‍👩‍👧‍👦 Gia đình mình</h1>
+      <div id="p1Body"></div>
+    </div>
+  </section>
+
+  <!-- TRANG 2: RA ĐỀ -->
+  <section class="page" id="page1" data-idx="1" aria-labelledby="h1">
+    <div class="wrap">
+      <h1 id="h1">🎙️ Ra đề cho cả nhà</h1>
+      <p class="lead" id="p2Lead">Bấm nút tròn rồi nói câu đố. Nói lỡ cả đáp án cũng không sao, máy sẽ giấu đi.</p>
+      <div id="p2Webview"></div>
+
+      <div class="mic-zone">
+        <button class="mic" id="btnMic" type="button" aria-describedby="micStatus">
+          <span class="ring r1" aria-hidden="true"></span><span class="ring r2" aria-hidden="true"></span>
+          <span class="mic-icon" aria-hidden="true">🎙️</span>
+          <span class="mic-label" id="micLabel">Bấm để nói</span>
+        </button>
+        <canvas class="wave" id="wave" width="600" height="120" aria-hidden="true"></canvas>
+        <p class="mic-status" id="micStatus" aria-live="polite"></p>
+      </div>
+
+      <div class="soft-note" id="micFallback" hidden></div>
+
+      <label class="field-label" for="transcript">Lời bạn nói (sửa hoặc gõ tại đây)</label>
+      <textarea id="transcript" rows="3" placeholder="Ví dụ: Ông đố cháu, ngày xưa nhà mình nấu cơm bằng gì? Đáp án là bếp củi."></textarea>
+
+      <div class="row2">
+        <button class="btn secondary" id="btnSuggest" type="button">💡 Bí ý? Gợi ý câu hỏi</button>
+        <button class="btn secondary" id="btnExtract" type="button">✨ Đúc rút câu hỏi</button>
+      </div>
+
+      <div id="composeResult"></div>
+      <div id="sentPanel"></div>
+    </div>
+  </section>
+
+  <!-- TRANG 3: NHIỆM VỤ -->
+  <section class="page" id="page2" data-idx="2" aria-labelledby="h2">
+    <div class="wrap">
+      <h1 id="h2">🎯 Nhiệm vụ</h1>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tabTasks" data-tab="tasks" type="button" aria-selected="true">🎯 Cần giải</button>
+        <button class="tab" role="tab" id="tabBook" data-tab="book" type="button" aria-selected="false">📖 Sổ Kỷ Niệm</button>
+      </div>
+      <div id="p3Body"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottomnav" aria-label="Chuyển trang">
+  <button class="navbtn" data-go="0" type="button"><span class="ni" aria-hidden="true">👨‍👩‍👧‍👦</span><span>Gia đình</span></button>
+  <button class="navbtn" data-go="1" type="button"><span class="ni" aria-hidden="true">🎙️</span><span>Ra đề</span></button>
+  <button class="navbtn" data-go="2" type="button"><span class="ni" aria-hidden="true">🎯</span><span>Nhiệm vụ</span><span class="badge" id="badge" hidden>0</span></button>
+</nav>
+
+<input type="file" id="photoInput" accept="image/*" capture="environment" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<noscript><p class="lead" style="padding:16px">Ứng dụng cần bật JavaScript để chạy.</p></noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
