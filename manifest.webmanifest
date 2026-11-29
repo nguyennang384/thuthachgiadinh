@@ -1,14 +1,14 @@
 {
   "name": "Thử Thách Gia Đình",
   "short_name": "Thử Thách",
-  "description": "Ông bà ra đề, con cháu giải. Giữ lại giọng nói của cả nhà.",
+  "description": "Nhiệm vụ, điểm thưởng, huy hiệu và Sổ Kỷ Niệm cho cả nhà.",
   "lang": "vi",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#FAF6F0",
-  "theme_color": "#FAF6F0",
+  "background_color": "#F7F4EC",
+  "theme_color": "#F7F4EC",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

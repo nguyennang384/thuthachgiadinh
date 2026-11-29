@@ -1,83 +1,85 @@
 ---
 name: family-challenge-pwa
-description: Chuẩn thiết kế + kỹ thuật cho PWA "Thử Thách Gia Đình" (ông bà ra đề, con cháu giải, 3 trang vuốt ngang, ghi âm giọng gốc, chạy được trong Zalo WebView). Dùng khi dựng, sửa hoặc review app gia đình đa thế hệ cho người 60+.
+description: Chuẩn thiết kế + kỹ thuật cho PWA "Thử Thách Gia Đình" Family 2.0 (bố mẹ giao nhiệm vụ, trẻ làm và nhận điểm, cửa hàng thưởng, huy hiệu, Sổ Kỷ Niệm, Trợ lý AI, kèm Đố vui bằng giọng đa thế hệ). Dùng khi dựng, sửa hoặc review app này.
 ---
 
-# Family Challenge PWA
+# Family Challenge PWA – Family 2.0
 
-Áp dụng cùng `senior-friendly-ui`, `web-app-architect`, `mobile-dev-standards`. Chỗ nào skill này khác các skill kia thì skill này thắng (ghi rõ lý do ở mục 6).
+Áp dụng cùng `mobile-dev-standards`. `senior-friendly-ui` **chỉ** áp dụng cho chế độ Chữ lớn (Ông/Bà), xem mục 6.
 
-## 1. Thị giác & thính giác 60+ (WCAG AAA)
+## 0. Đổi hướng so với V1 (đọc trước)
 
-| Token | Giá trị | Dùng cho | Tương phản |
+V1 thiết kế cho người 60+ (chữ ≥24px, nút ≥64px). Family 2.0 hướng tới **bố mẹ + trẻ em** nên chữ 14–16px. Người cao tuổi **không bị bỏ**: mỗi thành viên có cờ `bigText` (mặc định bật với Ông/Bà) → `html.big` phóng toàn bộ giao diện ~119% vì mọi kích thước viết bằng `rem`.
+
+## 1. Design system
+
+| Token | Giá trị | Dùng cho |
+|---|---|---|
+| `--bg` | `#F7F4EC` kem nhạt | nền app |
+| `--surface` | `#FFFFFF` | thẻ |
+| `--ink` / `--ink-2` / `--ink-3` | `#1F2A1F` / `#4A564A` / `#5F6A5E` | chữ chính / phụ / chú thích (≥4.5:1) |
+| `--primary` | `#4E7A47` xanh lá dịu | nút chính (chữ trắng ~5:1) |
+| `--olive` | `#6B7535` | nhấn phụ |
+| `--gold` / `--gold-ink` | `#E3B343` / `#7A5A0E` | điểm thưởng, phần thưởng |
+| `--danger` | `#A9452F` | xóa, quá hạn, đang ghi âm |
+
+- Chữ: tiêu đề trang 24px, khu vực 19px, thẻ 16px, nội dung 15px, chú thích 13px, nút 15px. Không dưới 12px.
+- Bo góc 12–16px, bóng 1 lớp rất nhẹ, không gradient tùy tiện.
+- Vùng chạm ≥44px (`--tap`), kể cả nút nhỏ, chip, summary. Nút xóa ảnh trên thumbnail: vùng chạm 44px trong suốt, hình tròn 26px.
+- Input font 16px (iOS không tự phóng to).
+- Thanh đầu 56px + safe-area-top; thanh đáy 5 tab 60px + safe-area-bottom; `main` đệm đáy đủ để thanh đáy không che nội dung cuối.
+
+## 2. Cấu trúc
+
+- Router hash `#/home|tasks|create|rewards|memories|family|stats|admin|ai`. Thanh đáy: Trang chủ · Nhiệm vụ · ＋Ra đề · Thưởng · Kỷ niệm. Còn lại qua menu ☰ và lối tắt trên Trang chủ.
+- Trải nghiệm trẻ: cấp độ + thanh tiến trình + điểm có thể đổi + nhiệm vụ của con + huy hiệu. Người lớn: KPI, Việc cần bạn, Thử thách hôm nay, hoạt động gần đây.
+- Đố vui V1 giữ nguyên id DOM (`#btnMic`, `#transcript`, `#composeResult`, `#p3Body`…) trong khối tĩnh `#quizCompose` / `#quizAnswers`, chỉ hiện khi đúng tab.
+
+## 3. Dữ liệu (bắt buộc tương thích)
+
+- **Không đổi key**: `ttgd:v1` (giữ `version: 1`), `ttgd:draft`, IndexedDB `ttgd/blobs`. Family 2.0 thêm `schema: 2` và các mảng mới. Không xóa/đổi tên trường V1 (`challenges`, `familyCode`, `members[].role`…).
+- `migrate()` chạy lại nhiều lần vẫn an toàn; lần đầu chép nguyên văn sang `ttgd:v1:backup` và không bao giờ ghi đè. Dữ liệu hỏng → giữ ở `ttgd:v1:corrupt`, không ghi đè.
+- Gỡ thành viên = `archived: true` (giữ lịch sử điểm). Bản ghi mẫu có `sample: true`, có nút xóa riêng.
+- Mọi thao tác nghiệp vụ đi qua `domain.js` → `S.mutate(fn)`: đọc lại bản mới nhất trên đĩa → kiểm tra quyền + dữ liệu → ghi. Hàm trả `{ ok, error }`, không ném lỗi ra UI.
+
+## 4. Điểm thưởng (không được phá)
+
+- Không lưu tổng điểm. Số dư = cộng sổ `ledger`. Mỗi giao dịch: `id` duy nhất + `idemKey` (`task:<assignmentId>`, `redeem:<redemptionId>`, `bonus:<submitKey>`). Trùng khóa → trả giao dịch cũ.
+- Chỉ cộng khi người lớn **khác người làm** xác nhận nhiệm vụ đang `pending`. Không có hàm/nút trừ điểm trẻ; chỉ trừ khi trẻ đổi thưởng và bố mẹ duyệt. Yêu cầu đổi đang chờ thì giữ chỗ điểm (`reserved`).
+- Nút gây ghi dữ liệu bọc `once()` (khóa nút đến khi xong) + `submitKey` chống bấm đúp.
+
+## 5. Phân quyền
+
+| Quyền | parent | member (Ông/Bà/khác) | child |
 |---|---|---|---|
-| `--bg` | `#FAF6F0` kem ấm | nền app | |
-| `--ink` | `#1E1B18` nâu than | chữ chính | ≈ 16:1 trên `--bg` |
-| `--ink-soft` | `#4A433C` | chữ phụ | ≈ 9:1 |
-| `--accent` | `#C84B31` cam đất | NỀN nút/badge, chữ trắng ≥ 24px đậm | trắng/cam ≈ 4.66:1 → chỉ đạt AAA **chữ lớn** |
-| `--accent-ink` | `#8E3320` | CHỮ cam trên nền kem | ≈ 7.4:1 |
-| `--green` | `#2D6A4F` xanh lá trầm | nền nút chính, chữ trắng ≥ 24px đậm | trắng/xanh ≈ 6.4:1 → AAA chữ lớn |
-| `--green-ink` | `#1F4D39` | chữ xanh trên nền kem | ≈ 9:1 |
+| Giao nhiệm vụ có điểm | ✓ | ✓ | ✗ (chỉ Đố vui) |
+| Xác nhận | mọi nhiệm vụ trừ của mình | nhiệm vụ do mình giao | ✗ |
+| Thưởng thêm, phần thưởng, duyệt đổi, thành viên, huy hiệu tay, Quản lý | ✓ | ✗ | ✗ |
 
-- **Không bao giờ** đặt chữ thường (< 24px) màu `#C84B31` hay `#2D6A4F` lên nền kem: chỉ đạt ~4.3:1. Dùng bản `-ink`.
-- Chữ nội dung **≥ 24px**, chữ phụ tối thiểu **20px** (không có ngoại lệ, kể cả giờ/ngày, chú thích). Câu thử thách **26px** đậm.
-- Nút cao **≥ 64px**, khoảng cách giữa 2 vùng chạm **≥ 16px**, nút luôn có icon + chữ.
-- Focus ring 4px. Tôn trọng `prefers-reduced-motion` (tắt pháo giấy, giữ cột sóng âm vì đó là thông tin).
+- PIN người lớn (SHA-256 + muối) khi chuyển từ vai trẻ/không ai sang vai người lớn. **Luôn nói rõ**: đây chỉ chống bấm nhầm trên một máy; phân quyền thật cần Supabase RLS (`backend/supabase-schema.sql`).
 
-## 2. Tâm lý học lão khoa: "4 Không" + "Người Trao Giá Trị"
+## 6. Chế độ Chữ lớn & Đố vui đa thế hệ (kế thừa V1)
 
-| Không | Thay bằng |
-|---|---|
-| Không thương hại ("bác yếu rồi", "để cháu làm hộ") | Ông bà là **người ra đề / người cố vấn** |
-| Không y tế ("trí nhớ", "suy giảm", "luyện não") | "chuyện xưa", "mẹo", "đố vui" |
-| Không giáo huấn ("bài học", "khuyên", "dạy") | "kể", "mách", "chỉ giúp" |
-| Không báo lỗi đỏ, không "sai/thất bại", không đếm ngược | Câu điềm tĩnh, màu trung tính, luôn có lối khác |
+- Giữ "4 Không" với người cao tuổi: không thương hại, không y tế, không giáo huấn, không báo lỗi đỏ ở luồng Đố vui. Đố vui **không tính điểm**.
+- Giọng gốc là linh hồn: luôn lưu bản ghi âm; nhận diện chữ chỉ là lớp phụ.
+- Mic 2 mốc (1.5s hiện lối khác, 30s bỏ), không gán `code` vào `DOMException`, chặn chạm đúp 700ms sau thao tác lớn, khóa chuyển trang khi đang ghi âm.
+- Zalo/Facebook WebView: hướng dẫn mở trình duyệt + intent Chrome trên Android.
 
-- **Không chấm đúng/sai**: trả lời kiểu gì (giọng, ảnh, chữ) cũng mở khóa đáp án. Không điểm số.
-- **Zero Streak-Punishment**: không đếm chuỗi ngày, không "bạn đã bỏ lỡ". Chỉ đếm cộng dồn tích cực ("Cả nhà có 5 kỷ niệm").
-- **Giọng gốc là linh hồn**: luôn lưu và phát lại bản ghi âm thật; TTS chỉ là phụ. Không có chữ (máy không nghe ra) thì vẫn gửi được câu đố bằng giọng.
-- Xưng hô theo vai vế thật (Ông/Bà/Bố/Mẹ/Con/Cháu), giữ nguyên đại từ khi AI rút gọn câu.
+## 7. Gamification lành mạnh
 
-## 3. Kháng lỗi trình duyệt nhúng (Zalo/Facebook WebView)
+- Cấp độ theo điểm **tích lũy** (đổi quà không làm tụt cấp): 0/50/150/350/700.
+- 9 huy hiệu, điều kiện tính từ nhiệm vụ đã xác nhận; cấp 1 lần (`memberId + badgeId`). Chúc mừng 1 lần (`seen`), tự tắt, tắt pháo giấy khi `prefers-reduced-motion`.
+- Bảng "Điểm sáng tuần này": không số thứ hạng, so với chính mình tuần trước. "Làm lại" thay vì "sai", không trừ điểm.
 
-- Phát hiện: `/Zalo/i`, `/FBAN|FBAV|FB_IAB|Instagram|Messenger/i`, Android `; wv)`.
-- Gọi `getUserMedia` có **2 mốc**:
-  - `1.5s` chưa xong → **chỉ HIỆN** lối thay thế (ô gõ, gợi ý, hướng dẫn mở trình duyệt). **Không hủy** lời xin quyền: người già đọc hộp thoại chậm, hủy ở 1.5s là cắt mất người đang định bấm "Cho phép".
-  - `30s` → coi là không được; nếu stream về muộn thì `stop()` ngay tracks để tắt đèn mic.
-- Lỗi mic → câu đời thường ("Micro chưa sẵn sàng, mình gõ hoặc chụp ảnh nhé"), không lộ `NotAllowedError`.
-- Android: thử `intent://…#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=…;end`; **Zalo hay chặn intent** → sau 2.5s trang vẫn hiện thì bật hướng dẫn tay. iOS: không có cách tự mở → hình minh họa "bấm ··· góc trên → Mở bằng trình duyệt" + nút sao chép link.
-- `SpeechRecognition` thường **không có** trong WebView và hay **tranh mic** với `MediaRecorder` trên Android: luôn ghi âm bằng MediaRecorder làm nguồn chính, nhận diện chữ chỉ là lớp phụ; lỗi thì im lặng chuyển ô gõ (hoặc để Gemini nghe file).
+## 8. AI
 
-## 4. Kiến trúc chuẩn
+- `ai.js` độc lập: thư viện 50 thử thách (tuổi × chủ đề × mức khó) luôn chạy. AI thật chỉ qua proxy https do gia đình tự dựng (`backend/ai-proxy-worker.js`), chỉ gửi nhóm tuổi/chủ đề/mục tiêu/mức khó, cần bố mẹ tích đồng ý. Không API key trong frontend. Kết quả luôn qua form để bố mẹ sửa trước khi giao.
 
-- Vanilla ES modules, không bước build → đẩy thẳng GitHub Pages; mọi đường dẫn tương đối `./`.
-- `localStorage` (bọc try/catch): thành viên, thử thách, cài đặt, nháp. `IndexedDB` store `blobs`: audio + ảnh (ảnh nén ≤ 1280px JPEG 0.8). IDB lỗi (Safari riêng tư) → Map trong RAM.
-- **Object URL**: 1 trình phát `Audio` duy nhất, thu hồi URL khi dừng/hết/đổi bài; ảnh tạo URL theo "phạm vi" và thu hồi cả phạm vi khi vẽ lại danh sách.
-- AI 2 lớp: Gemini `gemini-2.5-flash` (JSON schema, gửi cả audio nếu chưa có chữ, timeout 20s, key ở header `x-goog-api-key`) → lỗi/không key thì **Local Heuristic Parser** (tách theo từ đánh dấu đáp án "đáp án là / bật mí / câu trả lời", từ để hỏi "gì/nào/sao/bao nhiêu/ai/đâu/không/chưa/nhỉ", cắt ≤ 20 chữ). Không bao giờ để UI chờ AI vô hạn.
-- **Bẫy đã gặp:** không `Object.assign` thêm thuộc tính `code` vào `DOMException` (chỉ đọc → ném TypeError trong handler → promise treo, nút mic "chết"). Luôn bọc thành `Error` mới.
-- **Chống chạm đúp (tay run):** sau thao tác làm đổi giao diện lớn (gửi đề, mở khóa, đổi vai) nuốt mọi cú chạm trong 700ms; nút Dừng ghi âm bỏ qua nếu mới ghi < 0.8s.
-- Thông báo nổi (toast) đặt `pointer-events: none`, không bao giờ che và chặn nút.
-- Key nhập trong app chỉ dùng cho bản thử cá nhân; bản phát hành gọi qua proxy giữ key (Cloudflare Worker / Supabase Edge Function).
+## 9. QA (`node tests/mobile-check.mjs`, 149 mục)
 
-## 5. Bố cục 3 trang vuốt ngang
-
-- Pager: `scroll-snap-type: x mandatory`, `scroll-snap-stop: always`, `overscroll-behavior-x: contain`, đệm biên 16px. Mỗi trang tự cuộn dọc (`overflow-y: auto`), **không đặt thanh cuộn ngang nào bên trong trang** (tránh tranh cử chỉ).
-- Đồng bộ trang ↔ thanh 3 nút đáy bằng `IntersectionObserver` (ngưỡng 0.6); khi xoay máy/resize thì cuộn lại đúng trang.
-- **Khóa vuốt ngang khi đang ghi âm** (tay run vuốt nhầm sẽ rời trang đang thu).
-- Thanh đầu đổi màu + chữ "Đang ghi âm" khi mic mở: người già nhìn ở đâu cũng biết máy đang nghe.
-- Nút Back Android: rời trang giữa thì về trang giữa (Ra đề), không thoát app.
-- Smart Landing: chưa thiết lập → trang 1; có nhiệm vụ mở → trang 3; còn lại → trang 2.
-
-## 6. Chỗ khác với `senior-friendly-ui`
-
-- `senior-friendly-ui` cấm vuốt chuyển trang. Ở đây vuốt được giữ **chỉ là lối phụ**; lối chính luôn là 3 nút cố định ở đáy, nên người không quen vuốt vẫn dùng trọn app.
-- Khoảng cách nút 16px (không phải 20px) vì thanh đáy cần 3 nút trên màn 360px.
-
-## 7. Checklist QA (chạy `node tests/mobile-check.mjs`)
-
-- [ ] 360×800 và 390×844: không cuộn ngang trang, không chữ < 20px, nút ≥ 64px, khoảng cách ≥ 16px.
-- [ ] 0 lỗi console, 0 lỗi tải tài nguyên.
-- [ ] Vòng lặp: Ông ra đề có giấu đáp án → đổi vai Cháu → badge tăng → Cháu trả lời (giọng/ảnh/chữ) → đáp án mở → có trong Sổ Kỷ Niệm → badge giảm.
-- [ ] Mic bị từ chối / không có: không hiện lỗi kỹ thuật, có lối gõ + gợi ý.
-- [ ] Tải lại trang: dữ liệu, audio, ảnh còn nguyên; Smart Landing đúng.
-- [ ] Không còn object URL treo sau khi phát nhiều lần (đếm qua `window.__ttgdUrlCount`).
+- [ ] 360/375/390/430/768px × mọi màn, vai bố mẹ và vai trẻ: chữ ≥12px, chạm ≥44px, không cuộn ngang, thanh đáy không che.
+- [ ] Dữ liệu V1 giả lập: giữ mã gia đình, thành viên, câu đố, cài đặt; có `ttgd:v1:backup`.
+- [ ] Trẻ không tự xác nhận / tự cộng điểm (cả gọi hàm trực tiếp). Bấm đúp, tải lại, 2 tab không cộng trùng.
+- [ ] Đố vui V1: ghi âm giả → tách câu, giấu đáp án → giải → vào Sổ Kỷ Niệm.
+- [ ] 0 lỗi console.
+- Trong test, đổi trang bằng `window.__ttgd.go()` (đặt cùng hash bằng `page.goto` không kích hoạt render lại).
